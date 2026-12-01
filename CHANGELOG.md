@@ -1,3 +1,8 @@
+## [0.1.1] - 2026-12-01
+
+- Moved editor icon rendering into the package (EditorIcon helper)
+- Dropped the stale OSM demo gif and formatted sources
+
 ## [0.1.0] - 2026-12-01
 
 - Initial Google Maps port of `flutter_map_line_editor`
