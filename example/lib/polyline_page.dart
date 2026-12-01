@@ -1,4 +1,3 @@
-import 'package:example/icon_renderer.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:google_maps_line_editor/google_maps_line_editor.dart';
@@ -20,24 +19,13 @@ class _PolylinePageState extends State<PolylinePage> {
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _initEditor());
+    _initEditor();
   }
 
   Future<void> _initEditor() async {
-    final pointIcon = await IconRenderer.render(
-      context,
-      const Icon(Icons.crop_square, size: 23, color: Colors.black87),
-      size: const Size(30, 30),
-    );
+    final pointIcon = await EditorIcon.pointIcon();
+    final intermediateIcon = await EditorIcon.intermediateIcon();
     if (!mounted) {
-      return;
-    }
-    final intermediateIcon = await IconRenderer.render(
-      context,
-      const Icon(Icons.lens, size: 15, color: Colors.grey),
-      size: const Size(30, 30),
-    );
-    if (!mounted || pointIcon == null || intermediateIcon == null) {
       return;
     }
     setState(() {
