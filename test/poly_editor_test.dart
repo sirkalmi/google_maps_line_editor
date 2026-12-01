@@ -161,5 +161,40 @@ void main() {
 
       expect(markerById(editor.edit(), 'point_1').onTap, isNull);
     });
+
+    test('unchanged markers keep their identity across edit calls', () {
+      final editor = PolyEditor(
+        points: [LatLng(1, 1), LatLng(2, 2), LatLng(3, 3)],
+        pointIcon: png,
+      );
+
+      final first = editor.edit();
+      final second = editor.edit();
+
+      expect(identical(markerById(first, 'point_0'), markerById(second, 'point_0')), isTrue);
+      expect(identical(markerById(first, 'point_2'), markerById(second, 'point_2')), isTrue);
+    });
+
+    test('markers keep identity during a drag and the dragged one is rebuilt on drag end', () {
+      final editor = PolyEditor(
+        points: [LatLng(1, 1), LatLng(2, 2), LatLng(3, 3)],
+        pointIcon: png,
+      );
+
+      final before = editor.edit();
+      final point0 = markerById(before, 'point_0');
+      final point1 = markerById(before, 'point_1');
+      point1.onDragStart!(gm.LatLng(2, 2));
+      point1.onDrag!(gm.LatLng(4, 4));
+      final during = editor.edit();
+      expect(identical(markerById(during, 'point_0'), point0), isTrue);
+      expect(identical(markerById(during, 'point_1'), point1), isTrue);
+      expect(editor.points[1], LatLng(4, 4));
+
+      point1.onDragEnd!(gm.LatLng(4, 4));
+      final after = editor.edit();
+      expect(identical(markerById(after, 'point_1'), point1), isFalse);
+      expect(markerById(after, 'point_1').position, gm.LatLng(4, 4));
+    });
   });
 }

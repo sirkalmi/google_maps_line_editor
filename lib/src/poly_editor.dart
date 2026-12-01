@@ -26,6 +26,11 @@ class PolyEditor {
   });
 
   int? _markerToUpdate;
+  String? _draggingMarkerId;
+
+  final Map<String, gm.Marker> _markerCache = {};
+  gm.BitmapDescriptor? _pointDescriptor;
+  gm.BitmapDescriptor? _intermediateDescriptor;
 
   double get _devicePixelRatio =>
       WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
@@ -51,20 +56,29 @@ class PolyEditor {
 
   Set<gm.Marker> edit() {
     final dragMarkers = <gm.Marker>{};
+    final expectedIds = <String>{};
 
     for (var c = 0; c < points.length; c++) {
       final indexClosure = c;
+      final id = 'point_$c';
+      expectedIds.add(id);
       dragMarkers.add(
-        gm.Marker(
-          markerId: gm.MarkerId('point_$c'),
+        _marker(
+          id: id,
           position: _toGoogle(points[c]),
-          draggable: true,
-          consumeTapEvents: true,
-          icon: _descriptor(pointIcon),
+          icon: pointIcon,
+          keepCached: _draggingMarkerId == id,
           onTap: deleteVertexOnTap ? () => remove(indexClosure) : null,
-          onDragStart: (_) => _markerToUpdate = indexClosure,
+          onDragStart: (_) {
+            _markerToUpdate = indexClosure;
+            _draggingMarkerId = id;
+          },
           onDrag: (point) => updateMarker(_toLatLng(point)),
-          onDragEnd: (point) => updateMarker(_toLatLng(point)),
+          onDragEnd: (point) {
+            updateMarker(_toLatLng(point));
+            _markerToUpdate = null;
+            _draggingMarkerId = null;
+          },
         ),
       );
     }
@@ -75,6 +89,8 @@ class PolyEditor {
 
       if (intermediateIcon != null) {
         final indexClosure = c;
+        final id = 'intermediate_$c';
+        expectedIds.add(id);
         final intermediatePoint = LatLng(
           polyPoint.latitude + (polyPoint2.latitude - polyPoint.latitude) / 2,
           polyPoint.longitude +
@@ -82,18 +98,23 @@ class PolyEditor {
         );
 
         dragMarkers.add(
-          gm.Marker(
-            markerId: gm.MarkerId('intermediate_$c'),
+          _marker(
+            id: id,
             position: _toGoogle(intermediatePoint),
-            draggable: true,
-            consumeTapEvents: true,
-            icon: _descriptor(intermediateIcon!),
+            icon: intermediateIcon!,
+            keepCached: _draggingMarkerId == id,
+            onTap: null,
             onDragStart: (_) {
               points.insert(indexClosure + 1, intermediatePoint);
               _markerToUpdate = indexClosure + 1;
+              _draggingMarkerId = id;
             },
             onDrag: (point) => updateMarker(_toLatLng(point)),
-            onDragEnd: (point) => updateMarker(_toLatLng(point)),
+            onDragEnd: (point) {
+              updateMarker(_toLatLng(point));
+              _markerToUpdate = null;
+              _draggingMarkerId = null;
+            },
           ),
         );
       }
@@ -102,6 +123,8 @@ class PolyEditor {
     if (addClosePathMarker && (points.length > 2)) {
       if (intermediateIcon != null) {
         final finalPointIndex = points.length - 1;
+        const id = 'close_path';
+        expectedIds.add(id);
         final intermediatePoint = LatLng(
           points[finalPointIndex].latitude +
               (points[0].latitude - points[finalPointIndex].latitude) / 2,
@@ -111,28 +134,70 @@ class PolyEditor {
         final indexClosure = points.length - 1;
 
         dragMarkers.add(
-          gm.Marker(
-            markerId: gm.MarkerId('close_path'),
+          _marker(
+            id: id,
             position: _toGoogle(intermediatePoint),
-            draggable: true,
-            consumeTapEvents: true,
-            icon: _descriptor(intermediateIcon!),
+            icon: intermediateIcon!,
+            keepCached: _draggingMarkerId == id,
+            onTap: null,
             onDragStart: (_) {
               points.insert(indexClosure + 1, intermediatePoint);
               _markerToUpdate = indexClosure + 1;
+              _draggingMarkerId = id;
             },
             onDrag: (point) => updateMarker(_toLatLng(point)),
-            onDragEnd: (point) => updateMarker(_toLatLng(point)),
+            onDragEnd: (point) {
+              updateMarker(_toLatLng(point));
+              _markerToUpdate = null;
+              _draggingMarkerId = null;
+            },
           ),
         );
       }
     }
 
+    _markerCache.removeWhere((id, _) => !expectedIds.contains(id));
     return dragMarkers;
   }
 
-  gm.BitmapDescriptor _descriptor(Uint8List png) =>
-      gm.BitmapDescriptor.bytes(png, imagePixelRatio: _devicePixelRatio);
+  gm.Marker _marker({
+    required String id,
+    required gm.LatLng position,
+    required Uint8List icon,
+    required bool keepCached,
+    required VoidCallback? onTap,
+    required void Function(gm.LatLng) onDragStart,
+    required void Function(gm.LatLng) onDrag,
+    required void Function(gm.LatLng) onDragEnd,
+  }) {
+    final cached = _markerCache[id];
+    if (cached != null && (keepCached || cached.position == position)) {
+      return cached;
+    }
+    final marker = gm.Marker(
+      markerId: gm.MarkerId(id),
+      position: position,
+      anchor: const Offset(0.5, 0.5),
+      draggable: true,
+      consumeTapEvents: true,
+      icon: _descriptor(icon),
+      onTap: onTap,
+      onDragStart: onDragStart,
+      onDrag: onDrag,
+      onDragEnd: onDragEnd,
+    );
+    _markerCache[id] = marker;
+    return marker;
+  }
+
+  gm.BitmapDescriptor _descriptor(Uint8List png) {
+    if (identical(png, pointIcon)) {
+      return _pointDescriptor ??=
+          gm.BitmapDescriptor.bytes(png, imagePixelRatio: _devicePixelRatio);
+    }
+    return _intermediateDescriptor ??=
+        gm.BitmapDescriptor.bytes(png, imagePixelRatio: _devicePixelRatio);
+  }
 
   static LatLng _toLatLng(gm.LatLng point) =>
       LatLng(point.latitude, point.longitude);

@@ -5,3 +5,5 @@
 - Tap a vertex marker to delete it (no long-press on Google Maps markers)
 - Intermediate point insertion and close path marker support
 - Icons provided as PNG bytes, sized correctly on every DPI
+- Markers anchored at their center so vertices align with the drawn polygon
+- Marker and bitmap descriptor identity is cached across rebuilds to avoid marker flicker while dragging
