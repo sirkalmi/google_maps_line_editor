@@ -1,7 +1,7 @@
 name: example
-description: Example app showcasing usage of flutter_map_line_editor.
+description: Example app showcasing usage of google_maps_line_editor.
 publish_to: 'none'
-version: 8.0.0
+version: 0.1.0
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -10,11 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_map: ^8.0.0
-  flutter_map_dragmarker: ">=8.0.0 <9.0.0"
-  latlong2: ">=0.8.0 <0.10.0"
-  flutter_map_line_editor:
+  google_maps_flutter: ^2.16.0
+  google_maps_line_editor:
     path: ../
+  latlong2: ">=0.8.0 <0.10.0"
 
 dev_dependencies:
   flutter_lints: ">=1.0.4"

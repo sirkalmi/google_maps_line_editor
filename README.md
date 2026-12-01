@@ -1,119 +1,98 @@
-# Line & Polygon Editor for `flutter_map`
+# Google Maps Line & Polygon Editor
 
-[![pub package][pub_badge]][pub_link]
 [![License: MIT][license_badge]][license_link]
-[![Support me on Ko-fi][kofi_badge]][kofi_link]
 
-A basic line and polygon editor that works with
-[`flutter_map`](https://github.com/fleaflet/flutter_map/), relying on
-`DragMarker` from
-[`flutter_map_dragmarker`](https://github.com/ibrierley/flutter_map_dragmarker).
+A basic line and polygon editor for
+[`google_maps_flutter`](https://pub.dev/packages/google_maps_flutter), using
+the native draggable markers of the Google Maps SDK.
 
-![Demo](https://user-images.githubusercontent.com/3901173/84055684-18e02300-a9ad-11ea-8ee6-cbcfbf361391.gif)
-
-![Demo](./line_editor_poly.gif)
+This project is a Google Maps port of
+[`flutter_map_line_editor`](https://github.com/ibrierley/flutter_map_line_editor)
+(which targets `flutter_map`/OSM). The editor logic (vertex add/remove/move,
+intermediate point insertion, close path marker) is kept aligned with the
+original so that future upstream fixes can be merged.
 
 ## Getting started
 
-To use this package, first add `flutter_map_line_editor` as a
+To use this package, first add `google_maps_line_editor` as a
 [dependency in your `pubspec.yaml` file][using-packages-link]:
 
 ```yaml
 dependencies:
-  flutter_map_line_editor: <latest version>
+  google_maps_line_editor: <latest version>
 ```
 
-See the `example` directory for a complete example app demonstrating the usage
-of this package, here are the most important features:
-
-- Tap the map to add a marker, add as many as you want.
-- Drag the main points to move them.
-- Drag the intermediate points to create a new point there and drag to where you
-  want.
-- Long press to delete a point.
+Also make sure `google_maps_flutter` is configured with a valid Google Maps
+API key for your platform.
 
 ## Usage
 
-Once the package is installed, make sure to import the package in the file that
-you are going to need it, you may also need to import `flutter_map_dragmarker`:
+The `PolyEditor` takes a list of `LatLng` points (from `latlong2`) that will be
+edited in place, and the PNG bytes of the icon to use for each vertex:
 
 ```dart
-import 'package:flutter_map_dragmarker/flutter_map_dragmarker.dart';
-import 'package:flutter_map_line_editor/flutter_map_line_editor.dart';
-```
+import 'package:google_maps_line_editor/google_maps_line_editor.dart';
+import 'package:latlong2/latlong.dart';
 
-Set up a new editor instance, tipically inside `initState()`:
-
-```dart
 var polyEditor = PolyEditor(
   points: testPolyline.points,
-  pointIcon: Icon(Icons.crop_square, size: 23),
-  intermediateIcon: Icon(Icons.lens, size: 15, color: Colors.grey),
-  callbackRefresh: () => { this.setState(() {})},
-  addClosePathMarker: false, // set to true if polygon
+  pointIcon: vertexIconPng,           // Uint8List, rendered at devicePixelRatio
+  intermediateIcon: intermediatePng,  // optional, drag to split the line
+  callbackRefresh: () => { this.setState(() {}) },
+  addClosePathMarker: false,          // set to true for polygons
 );
 ```
 
-The `PolyEditor` takes a list of `LatLng` points that are used to put
-`DragMarker`'s over these locations. `PolyEditor` does not care if the given
-list of points is a polyline, it could be something else. This list will be
-edited in place so that when the build method is triggered it will use updated
-points.
+- **Icons are PNG bytes, not widgets.** Render your icon widget to PNG with
+  `RepaintBoundary.toImage(pixelRatio: devicePixelRatio)` (or produce the bytes
+  any other way). The editor applies the device pixel ratio itself via
+  `BitmapDescriptor.bytes(..., imagePixelRatio: devicePixelRatio)` so the
+  markers keep their logical size on every DPI.
+- Tap the map to add a point, drag the main points to move them, drag the
+  intermediate points to create a new point there, **tap a vertex to delete
+  it** (Google Maps markers have no long-press callback; disable with
+  `deleteVertexOnTap: false` and provide your own delete UI).
 
-You must also pass a `Widget` (tipically an `Icon`) using the `pointIcon`
-parameter that will be used to represent each `DragMarker`.
-
-You may also pass the optional parameter `intermediateIcon`to display another
-`DragMarker` halfway between the main points. Dragging this marker will create
-another main point and the line will be split.
-
-The screen needs to be updated during a drag, so `callbackRefresh` takes a
-function that will get called each drag frame.
-
-For polygons or “closed paths” set the parameter `addClosePathMarker` to `true`
-so that the end auto-returns to the start. Otherwise, if you just want a basic
-polyline, set this to false.
-
-You can add a point programmatically using the `onTap` callback in `MapOptions`:
+Add the returned markers to your `GoogleMap`:
 
 ```dart
-onTap: (ll) {
-  polyEditor.add(testPolyline.points, ll);
-},
-```
-
-Add the correspondent layers as `FlutterMap` childrens:
-
-```dart
-FlutterMap(
-  options: MapOptions(
-    onTap: (_, ll) {
-      polyEditor.add(testPolyline.points, ll);
-    },
+GoogleMap(
+  initialCameraPosition: const CameraPosition(
+    target: LatLng(45.5231, -122.6765),
+    zoom: 10,
   ),
-  children: [
-    // .....
-    PolylineLayer(polylines: polyLines),
-    DragMarkers(markers: polyEditor.edit()),
-  ],
-),
+  onTap: (ll) {
+    polyEditor.add(testPolyline.points, LatLng(ll.latitude, ll.longitude));
+  },
+  markers: polyEditor.edit(),
+  polylines: {
+    Polyline(
+      polylineId: const PolylineId('editor'),
+      points: testPolyline.points.map((p) => LatLng(p.latitude, p.longitude)).toList(),
+    ),
+  },
+)
 ```
 
-> Report issues or feature requests in the [GitHub repository][issue-tracker],
-> Pull Requests are welcome!
+## Differences to `flutter_map_line_editor`
+
+- Coordinate type is kept as `latlong2`'s `LatLng`; conversion to the Google
+  Maps `LatLng` happens at the marker boundary.
+- Icons are `Uint8List` (PNG) instead of `Widget`.
+- Vertices are deleted by **tap** instead of long-press.
+- The polygon/polyline itself is drawn by the consumer (native `Polygon` /
+  `Polyline`), as the Google Maps SDK has no vertex-editing built in.
+
+See the `example` directory for a complete example app.
 
 ## License
 
 This package is licensed under the permissive [MIT License][mit-license-link].
 See the [`LICENSE`][license-link] file in this repository to get a full copy.
+The editor logic is derived from `flutter_map_line_editor`
+(Copyright Ian Brierley, MIT).
 
 [license_badge]: https://img.shields.io/badge/license-MIT-blue.svg
-[license_link]: https://opensource.org/licenses/MIT
+[license_link]: https://raw.githubusercontent.com/sirkalmi/google_maps_line_editor/master/LICENSE
 [mit-license-link]: https://mit-license.org/
-[license-link]: https://raw.githubusercontent.com/ibrierley/flutter_map_line_editor/master/LICENSE
-[pub_badge]: https://img.shields.io/pub/v/flutter_map_line_editor.svg
-[pub_link]: https://pub.dartlang.org/packages/flutter_map_line_editor
-[kofi_badge]: https://ko-fi.com/img/githubbutton_sm.svg
-[kofi_link]: https://ko-fi.com/F1F8E2YBE
 [using-packages-link]: https://docs.flutter.dev/packages-and-plugins/using-packages
-[issue-tracker]: https://github.com/ibrierley/flutter_map_line_editor/issues

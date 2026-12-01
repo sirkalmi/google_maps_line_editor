@@ -1,7 +1,7 @@
+import 'package:example/icon_renderer.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:flutter_map_dragmarker/flutter_map_dragmarker.dart';
-import 'package:flutter_map_line_editor/flutter_map_line_editor.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
+import 'package:google_maps_line_editor/google_maps_line_editor.dart';
 import 'package:latlong2/latlong.dart';
 
 class PolylinePage extends StatefulWidget {
@@ -12,58 +12,76 @@ class PolylinePage extends StatefulWidget {
 }
 
 class _PolylinePageState extends State<PolylinePage> {
-  late PolyEditor polyEditor;
+  PolyEditor? polyEditor;
 
   final polyPoints = <LatLng>[];
 
   @override
   void initState() {
-    polyEditor = PolyEditor(
-      addClosePathMarker: false,
-      points: polyPoints,
-      pointIcon: const Icon(Icons.crop_square, size: 23),
-      intermediateIcon: const Icon(Icons.lens, size: 15, color: Colors.grey),
-      callbackRefresh: (LatLng? _) {
-        //debugPrint("polyedit setstate");
-        setState(() {});
-      },
-    );
-
     super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initEditor());
+  }
+
+  Future<void> _initEditor() async {
+    final pointIcon = await IconRenderer.render(
+      context,
+      const Icon(Icons.crop_square, size: 23, color: Colors.black87),
+      size: const Size(30, 30),
+    );
+    if (!mounted) {
+      return;
+    }
+    final intermediateIcon = await IconRenderer.render(
+      context,
+      const Icon(Icons.lens, size: 15, color: Colors.grey),
+      size: const Size(30, 30),
+    );
+    if (!mounted || pointIcon == null || intermediateIcon == null) {
+      return;
+    }
+    setState(() {
+      polyEditor = PolyEditor(
+        addClosePathMarker: false,
+        points: polyPoints,
+        pointIcon: pointIcon,
+        intermediateIcon: intermediateIcon,
+        callbackRefresh: (_) => setState(() {}),
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-
-    final polyLines = <Polyline>[];
-    final testPolyline = Polyline(color: Colors.deepOrange, points: polyPoints);
-    polyLines.add(testPolyline);
+    final polylines = {
+      gm.Polyline(
+        polylineId: const gm.PolylineId('editor'),
+        color: Colors.deepOrange,
+        width: 4,
+        points: polyPoints
+            .map((p) => gm.LatLng(p.latitude, p.longitude))
+            .toList(),
+      ),
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('Polyline example')),
-      body: FlutterMap(
-        options: MapOptions(
-          onTap: (_, ll) {
-            polyEditor.add(testPolyline.points, ll);
-          },
-          // For backwards compatibility with pre v5 don't use const
-          // ignore: prefer_const_constructors
-          initialCenter: LatLng(45.5231, -122.6765),
-          initialZoom: 10,
+      body: gm.GoogleMap(
+        initialCameraPosition: const gm.CameraPosition(
+          target: gm.LatLng(45.5231, -122.6765),
+          zoom: 10,
         ),
-        children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          ),
-          PolylineLayer(polylines: polyLines),
-          DragMarkers(markers: polyEditor.edit()),
-        ],
+        onTap: (ll) {
+          polyEditor?.add(polyPoints, LatLng(ll.latitude, ll.longitude));
+        },
+        polylines: polylines,
+        markers: polyEditor?.edit() ?? {},
       ),
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.replay),
         onPressed: () {
           setState(() {
-            testPolyline.points.clear();
+            polyPoints.clear();
           });
         },
       ),
