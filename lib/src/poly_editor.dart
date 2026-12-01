@@ -141,12 +141,9 @@ class PolyEditor {
             ? points[convertingIndex]
             : LatLng(
                 points[finalPointIndex].latitude +
-                    (points[0].latitude -
-                        points[finalPointIndex].latitude) /
-                        2,
+                    (points[0].latitude - points[finalPointIndex].latitude) / 2,
                 points[finalPointIndex].longitude +
-                    (points[0].longitude -
-                        points[finalPointIndex].longitude) /
+                    (points[0].longitude - points[finalPointIndex].longitude) /
                         2,
               );
         final indexClosure = points.length - 1;

@@ -106,7 +106,9 @@ void main() {
       expect(editor.points, [LatLng(0, 0), LatLng(7, 3), LatLng(10, 0)]);
     });
 
-    test('the dragged intermediate takes the vertex position and the duplicate vertex marker is skipped', () {
+    test(
+        'the dragged intermediate takes the vertex position and the duplicate vertex marker is skipped',
+        () {
       final editor = PolyEditor(
         points: [LatLng(0, 0), LatLng(10, 0)],
         pointIcon: png,
@@ -154,7 +156,8 @@ void main() {
       closePath.onDragStart!(gm.LatLng(5, 5));
       closePath.onDrag!(gm.LatLng(3, 3));
 
-      expect(editor.points, [LatLng(0, 0), LatLng(10, 0), LatLng(10, 10), LatLng(3, 3)]);
+      expect(editor.points,
+          [LatLng(0, 0), LatLng(10, 0), LatLng(10, 10), LatLng(3, 3)]);
     });
 
     test('vertex markers delete on tap when deleteVertexOnTap is true', () {
@@ -170,7 +173,8 @@ void main() {
       expect(points, [LatLng(1, 1)]);
     });
 
-    test('vertex markers do not delete on tap when deleteVertexOnTap is false', () {
+    test('vertex markers do not delete on tap when deleteVertexOnTap is false',
+        () {
       final points = <LatLng>[LatLng(1, 1), LatLng(2, 2)];
       final editor = PolyEditor(
         points: points,
@@ -190,11 +194,19 @@ void main() {
       final first = editor.edit();
       final second = editor.edit();
 
-      expect(identical(markerById(first, 'point_0'), markerById(second, 'point_0')), isTrue);
-      expect(identical(markerById(first, 'point_2'), markerById(second, 'point_2')), isTrue);
+      expect(
+          identical(
+              markerById(first, 'point_0'), markerById(second, 'point_0')),
+          isTrue);
+      expect(
+          identical(
+              markerById(first, 'point_2'), markerById(second, 'point_2')),
+          isTrue);
     });
 
-    test('markers keep identity during a drag and the dragged one is rebuilt on drag end', () {
+    test(
+        'markers keep identity during a drag and the dragged one is rebuilt on drag end',
+        () {
       final editor = PolyEditor(
         points: [LatLng(1, 1), LatLng(2, 2), LatLng(3, 3)],
         pointIcon: png,
