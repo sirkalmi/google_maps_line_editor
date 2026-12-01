@@ -7,3 +7,4 @@
 - Icons provided as PNG bytes, sized correctly on every DPI
 - Markers anchored at their center so vertices align with the drawn polygon
 - Marker and bitmap descriptor identity is cached across rebuilds to avoid marker flicker while dragging
+- While dragging an intermediate marker it takes the vertex icon and position, so no duplicate circle stays next to the new vertex

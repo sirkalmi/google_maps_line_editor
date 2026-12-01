@@ -106,6 +106,25 @@ void main() {
       expect(editor.points, [LatLng(0, 0), LatLng(7, 3), LatLng(10, 0)]);
     });
 
+    test('the dragged intermediate takes the vertex position and the duplicate vertex marker is skipped', () {
+      final editor = PolyEditor(
+        points: [LatLng(0, 0), LatLng(10, 0)],
+        pointIcon: png,
+        intermediateIcon: intermediatePng,
+      );
+
+      final markers = editor.edit();
+      final intermediate = markerById(markers, 'intermediate_0');
+      intermediate.onDragStart!(gm.LatLng(5, 0));
+      intermediate.onDrag!(gm.LatLng(7, 3));
+      final during = editor.edit();
+
+      final dragged = markerById(during, 'intermediate_0');
+      expect(dragged.position, gm.LatLng(7, 3));
+      expect(during.any((m) => m.markerId.value == 'point_1'), isFalse);
+      expect(during.length, 4);
+    });
+
     test('edit returns a close path marker for polygons', () {
       final editor = PolyEditor(
         points: [LatLng(0, 0), LatLng(10, 0), LatLng(10, 10)],

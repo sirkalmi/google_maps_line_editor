@@ -57,8 +57,15 @@ class PolyEditor {
   Set<gm.Marker> edit() {
     final dragMarkers = <gm.Marker>{};
     final expectedIds = <String>{};
+    final convertingDrag = _draggingMarkerId != null &&
+        (_draggingMarkerId!.startsWith('intermediate_') ||
+            _draggingMarkerId == 'close_path');
+    final convertingIndex = _markerToUpdate;
 
     for (var c = 0; c < points.length; c++) {
+      if (convertingDrag && c == convertingIndex) {
+        continue;
+      }
       final indexClosure = c;
       final id = 'point_$c';
       expectedIds.add(id);
@@ -91,18 +98,22 @@ class PolyEditor {
         final indexClosure = c;
         final id = 'intermediate_$c';
         expectedIds.add(id);
-        final intermediatePoint = LatLng(
-          polyPoint.latitude + (polyPoint2.latitude - polyPoint.latitude) / 2,
-          polyPoint.longitude +
-              (polyPoint2.longitude - polyPoint.longitude) / 2,
-        );
+        final isDragged = _draggingMarkerId == id;
+        final intermediatePoint = isDragged && convertingIndex != null
+            ? points[convertingIndex]
+            : LatLng(
+                polyPoint.latitude +
+                    (polyPoint2.latitude - polyPoint.latitude) / 2,
+                polyPoint.longitude +
+                    (polyPoint2.longitude - polyPoint.longitude) / 2,
+              );
 
         dragMarkers.add(
           _marker(
             id: id,
             position: _toGoogle(intermediatePoint),
-            icon: intermediateIcon!,
-            keepCached: _draggingMarkerId == id,
+            icon: isDragged ? pointIcon : intermediateIcon!,
+            keepCached: false,
             onTap: null,
             onDragStart: (_) {
               points.insert(indexClosure + 1, intermediatePoint);
@@ -125,20 +136,27 @@ class PolyEditor {
         final finalPointIndex = points.length - 1;
         const id = 'close_path';
         expectedIds.add(id);
-        final intermediatePoint = LatLng(
-          points[finalPointIndex].latitude +
-              (points[0].latitude - points[finalPointIndex].latitude) / 2,
-          points[finalPointIndex].longitude +
-              (points[0].longitude - points[finalPointIndex].longitude) / 2,
-        );
+        final isDragged = _draggingMarkerId == id;
+        final intermediatePoint = isDragged && convertingIndex != null
+            ? points[convertingIndex]
+            : LatLng(
+                points[finalPointIndex].latitude +
+                    (points[0].latitude -
+                        points[finalPointIndex].latitude) /
+                        2,
+                points[finalPointIndex].longitude +
+                    (points[0].longitude -
+                        points[finalPointIndex].longitude) /
+                        2,
+              );
         final indexClosure = points.length - 1;
 
         dragMarkers.add(
           _marker(
             id: id,
             position: _toGoogle(intermediatePoint),
-            icon: intermediateIcon!,
-            keepCached: _draggingMarkerId == id,
+            icon: isDragged ? pointIcon : intermediateIcon!,
+            keepCached: false,
             onTap: null,
             onDragStart: (_) {
               points.insert(indexClosure + 1, intermediatePoint);
