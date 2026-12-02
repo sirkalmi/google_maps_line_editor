@@ -1,6 +1,6 @@
 name: google_maps_line_editor
 description: A basic Line and Polygon editor for `google_maps_flutter` using draggable markers
-version: 0.1.1
+version: 0.2.0
 repository: https://github.com/sirkalmi/google_maps_line_editor
 
 environment:

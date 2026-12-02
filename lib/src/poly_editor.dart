@@ -80,9 +80,9 @@ class PolyEditor {
             _markerToUpdate = indexClosure;
             _draggingMarkerId = id;
           },
-          onDrag: (point) => updateMarker(_toLatLng(point)),
+          onDrag: (point) => updateMarker(toLatLng(point)),
           onDragEnd: (point) {
-            updateMarker(_toLatLng(point));
+            updateMarker(toLatLng(point));
             _markerToUpdate = null;
             _draggingMarkerId = null;
           },
@@ -120,9 +120,9 @@ class PolyEditor {
               _markerToUpdate = indexClosure + 1;
               _draggingMarkerId = id;
             },
-            onDrag: (point) => updateMarker(_toLatLng(point)),
+            onDrag: (point) => updateMarker(toLatLng(point)),
             onDragEnd: (point) {
-              updateMarker(_toLatLng(point));
+              updateMarker(toLatLng(point));
               _markerToUpdate = null;
               _draggingMarkerId = null;
             },
@@ -160,9 +160,9 @@ class PolyEditor {
               _markerToUpdate = indexClosure + 1;
               _draggingMarkerId = id;
             },
-            onDrag: (point) => updateMarker(_toLatLng(point)),
+            onDrag: (point) => updateMarker(toLatLng(point)),
             onDragEnd: (point) {
-              updateMarker(_toLatLng(point));
+              updateMarker(toLatLng(point));
               _markerToUpdate = null;
               _draggingMarkerId = null;
             },
@@ -214,7 +214,7 @@ class PolyEditor {
         gm.BitmapDescriptor.bytes(png, imagePixelRatio: _devicePixelRatio);
   }
 
-  static LatLng _toLatLng(gm.LatLng point) =>
+  static LatLng toLatLng(gm.LatLng point) =>
       LatLng(point.latitude, point.longitude);
 
   static gm.LatLng _toGoogle(LatLng point) =>

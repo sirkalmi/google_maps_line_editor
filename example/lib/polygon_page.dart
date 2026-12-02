@@ -12,6 +12,8 @@ class PolygonPage extends StatefulWidget {
 
 class _PolygonPageState extends State<PolygonPage> {
   PolyEditor? polyEditor;
+  gm.GoogleMapController? mapController;
+  final hitLayerKey = GlobalKey<PolyEditorHitLayerState>();
 
   final polyPoints = <LatLng>[];
 
@@ -41,9 +43,8 @@ class _PolygonPageState extends State<PolygonPage> {
 
   @override
   Widget build(BuildContext context) {
-    final polygonPoints = polyPoints
-        .map((p) => gm.LatLng(p.latitude, p.longitude))
-        .toList();
+    final polygonPoints =
+        polyPoints.map((p) => gm.LatLng(p.latitude, p.longitude)).toList();
     final polygons = polygonPoints.length >= 3
         ? {
             gm.Polygon(
@@ -58,16 +59,29 @@ class _PolygonPageState extends State<PolygonPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Polygon example')),
-      body: gm.GoogleMap(
-        initialCameraPosition: const gm.CameraPosition(
-          target: gm.LatLng(45.5231, -122.6765),
-          zoom: 10,
-        ),
-        onTap: (ll) {
-          polyEditor?.add(polyPoints, LatLng(ll.latitude, ll.longitude));
-        },
-        polygons: polygons,
-        markers: polyEditor?.edit() ?? {},
+      body: Stack(
+        children: [
+          gm.GoogleMap(
+            initialCameraPosition: const gm.CameraPosition(
+              target: gm.LatLng(45.5231, -122.6765),
+              zoom: 10,
+            ),
+            onMapCreated: (controller) =>
+                setState(() => mapController = controller),
+            onCameraMove: (_) => hitLayerKey.currentState?.onCameraMoved(),
+            onTap: (ll) {
+              polyEditor?.add(polyPoints, LatLng(ll.latitude, ll.longitude));
+            },
+            polygons: polygons,
+            markers: polyEditor?.edit() ?? {},
+          ),
+          if (mapController != null && polyEditor != null)
+            PolyEditorHitLayer(
+              key: hitLayerKey,
+              controller: mapController!,
+              editor: polyEditor!,
+            ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.replay),
